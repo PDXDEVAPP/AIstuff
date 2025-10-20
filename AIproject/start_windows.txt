@@ -1,0 +1,124 @@
+@echo off
+REM AI Workflow Builder - Quick Start Script for Windows
+REM This script sets up and starts the entire application
+
+echo ==================================
+echo 🚀 AI Workflow Builder Setup
+echo ==================================
+echo.
+
+REM Check if Python is installed
+python --version >nul 2>&1
+if errorlevel 1 (
+    echo ⚠️  Python is not installed. Please install Python 3.10+
+    echo Download from: https://www.python.org/downloads/
+    pause
+    exit /b 1
+)
+
+echo ✓ Python found
+
+REM Check if pip is installed
+pip --version >nul 2>&1
+if errorlevel 1 (
+    echo ⚠️  pip is not installed. Installing...
+    python -m ensurepip
+)
+
+echo ✓ pip found
+
+REM Create backend directory if it doesn't exist
+if not exist "backend" (
+    echo 📁 Creating backend directory...
+    mkdir backend
+)
+
+cd backend
+
+REM Create virtual environment if it doesn't exist
+if not exist "venv" (
+    echo 🔧 Creating virtual environment...
+    python -m venv venv
+)
+
+REM Activate virtual environment
+echo 🔌 Activating virtual environment...
+call venv\Scripts\activate.bat
+
+REM Install dependencies
+echo 📦 Installing dependencies...
+pip install --quiet --upgrade pip
+pip install --quiet fastapi uvicorn websockets pydantic python-dotenv
+
+echo ✓ Dependencies installed
+
+REM Check if main.py exists
+if not exist "main.py" (
+    echo ⚠️  main.py not found!
+    echo Please save the backend code as backend\main.py
+    echo You can find it in the 'backend_main' artifact
+    pause
+    exit /b 1
+)
+
+REM Check if .env exists
+if not exist ".env" (
+    echo ⚠️  .env file not found. Creating template...
+    (
+        echo # AI Model API Keys ^(optional - can use Ollama for free local models^)
+        echo OPENAI_API_KEY=
+        echo ANTHROPIC_API_KEY=
+        echo GROQ_API_KEY=
+        echo.
+        echo # Ollama ^(local models - no key needed^)
+        echo OLLAMA_BASE_URL=http://localhost:11434
+        echo.
+        echo # Database ^(optional - uses in-memory storage if not configured^)
+        echo DATABASE_URL=
+        echo REDIS_URL=
+        echo.
+        echo # Security
+        echo SECRET_KEY=change-this-to-a-secure-random-string
+    ) > .env
+    echo ✓ Created .env template
+    echo 📝 Edit backend\.env and add your API keys if you want to use cloud models
+)
+
+REM Check if Ollama is installed
+where ollama >nul 2>&1
+if errorlevel 1 (
+    echo ⚠️  Ollama not found ^(optional for local AI models^)
+    echo    Install from: https://ollama.ai/download
+    echo    Or use cloud models ^(OpenAI, Anthropic^) instead
+) else (
+    echo ✓ Ollama found
+    
+    REM Check if models are pulled
+    ollama list | findstr "llama3:8b" >nul 2>&1
+    if errorlevel 1 (
+        echo 📥 Pulling Ollama models ^(this may take a few minutes^)...
+        ollama pull llama3:8b
+        echo ✓ llama3:8b pulled
+    ) else (
+        echo ✓ llama3:8b already available
+    )
+)
+
+echo.
+echo ==================================
+echo ✅ Setup Complete!
+echo ==================================
+echo.
+echo 🌐 Backend API: http://localhost:8000
+echo 📚 API Docs: http://localhost:8000/docs
+echo 🔍 Health Check: http://localhost:8000/health
+echo.
+echo Press Ctrl+C to stop the server
+echo.
+echo ==================================
+echo.
+
+REM Start the server
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+pause
